@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0c2b1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cash Count" />
+    <link rel="icon" href="data:," />
+    <title>Cash Count</title>
+    <style>
+      :root {
+        --bg: #eef2ee;
+        --card: #ffffff;
+        --ink: #101613;
+        --muted: #5a665e;
+        --line: #d7ded7;
+        --header: #0c2b1a;
+        --header-ink: #ffffff;
+        --accent: #177245;
+        --accent-dark: #0f5a35;
+        --accent-soft: #e2f2e7;
+        --input-bg: #f7faf7;
+        --warn-bg: #fdecec;
+        --warn-ink: #8f1d1d;
+        --warn-line: #e5a3a3;
+        --shadow: 0 2px 10px rgba(12, 43, 26, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e130f;
+          --card: #1a211b;
+          --ink: #f2f5f2;
+          --muted: #a7b3a9;
+          --line: #334036;
+          --accent: #2fa866;
+          --accent-dark: #248a52;
+          --accent-soft: #1d3325;
+          --input-bg: #121813;
+          --warn-bg: #3a1a1a;
+          --warn-ink: #ffb4b4;
+          --warn-line: #7a3a3a;
+          --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      /* Keep focused fields clear of the sticky action bar when the browser scrolls to them. */
+      input, .staff-btn { scroll-margin-bottom: 170px; }
+
+      /* ---------- Header ---------- */
+      header {
+        background: var(--header);
+        color: var(--header-ink);
+        padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 18px;
+      }
+      .header-inner { max-width: 920px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; }
+      .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #9fd8b4; width: 100%; }
+      h1 { margin: 0; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; font-weight: 800; }
+      .header-date { font-size: clamp(18px, 3vw, 24px); font-weight: 600; color: #cfe8d7; margin-left: auto; }
+
+      main { max-width: 920px; margin: 0 auto; padding: 18px 16px 150px; }
+      section.card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      h2 { margin: 0 0 4px; font-size: 24px; font-weight: 800; }
+      .hint { margin: 0 0 14px; color: var(--muted); font-size: 16px; }
+
+      /* ---------- Staff picker ---------- */
+      .staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+      .staff-btn {
+        min-height: 60px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 2px solid var(--line);
+        background: var(--input-bg);
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 600;
+        text-align: left;
+      }
+      .staff-btn:active { transform: scale(0.99); }
+      .staff-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+      #other-wrap { display: none; margin-top: 12px; }
+      #other-wrap.show { display: block; }
+      #other-name {
+        width: 100%; min-height: 60px; padding: 10px 14px;
+        font-size: 20px; border-radius: 12px;
+        border: 2px solid var(--accent); background: var(--input-bg); color: var(--ink);
+      }
+
+      /* ---------- Count rows ---------- */
+      .row-head, .count-row {
+        display: grid;
+        grid-template-columns: minmax(130px, 1fr) 118px 118px 128px;
+        gap: 10px; align-items: center;
+      }
+      .bill-row { grid-template-columns: minmax(130px, 1fr) 118px 128px; }
+      .row-head { color: var(--muted); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 6px 0; }
+      .row-head .num, .count-row .row-total { text-align: right; }
+      .count-row { padding: 8px 0; border-top: 1px solid var(--line); }
+      .denom { font-size: 22px; font-weight: 800; line-height: 1.15; }
+      .denom small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+      .count-row input {
+        width: 100%; min-height: 60px; padding: 8px 10px;
+        font-size: 28px; font-weight: 700; text-align: center;
+        border-radius: 12px; border: 2px solid var(--line);
+        background: var(--input-bg); color: var(--ink);
+      }
+      .count-row input:focus { outline: none; border-color: var(--accent); background: var(--accent-soft); }
+      .row-total { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      @media (max-width: 600px) {
+        .row-head, .count-row { grid-template-columns: minmax(88px, 1fr) 72px 72px 92px; gap: 7px; }
+        .bill-row { grid-template-columns: minmax(88px, 1fr) 84px 100px; }
+        .denom { font-size: 18px; }
+        .denom small { font-size: 12px; }
+        .count-row input { font-size: 22px; min-height: 56px; padding: 6px 4px; }
+        .row-total { font-size: 17px; }
+        .staff-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+        .staff-btn { font-size: 16px; }
+      }
+
+      /* ---------- Summary ---------- */
+      .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 22px; }
+      .sum-item .sum-label { color: var(--muted); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+      .sum-item .sum-value { font-size: clamp(26px, 4.5vw, 36px); font-weight: 800; font-variant-numeric: tabular-nums; }
+      .deposit-panel {
+        margin-top: 16px; border-radius: 14px; padding: 16px 18px;
+        background: var(--header); color: #fff;
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px;
+      }
+      .deposit-panel .sum-label { color: #9fd8b4; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+      .deposit-panel .sum-value { font-size: clamp(40px, 8vw, 60px); font-weight: 800; font-variant-numeric: tabular-nums; margin-left: auto; }
+      .deposit-panel.negative { background: #6e1414; }
+      .deposit-panel.negative .sum-label { color: #ffb4b4; }
+      #warn {
+        display: none; margin-top: 14px; padding: 14px 16px; border-radius: 12px;
+        background: var(--warn-bg); color: var(--warn-ink);
+        border: 1px solid var(--warn-line); font-size: 18px; font-weight: 700;
+      }
+      #warn.show { display: block; }
+
+      /* ---------- Sticky action bar ---------- */
+      #action-bar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+        background: var(--card); border-top: 1px solid var(--line);
+        box-shadow: 0 -4px 18px rgba(0,0,0,0.12);
+        padding: 12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .action-inner { max-width: 920px; margin: 0 auto; }
+      #ready-msg { min-height: 24px; font-size: 17px; font-weight: 700; color: var(--muted); margin-bottom: 8px; text-align: center; }
+      #ready-msg.ready { color: var(--accent); }
+      #create-btn {
+        width: 100%; min-height: 72px; border: none; border-radius: 14px;
+        background: var(--accent); color: #fff;
+        font-size: clamp(22px, 4vw, 28px); font-weight: 800;
+      }
+      #create-btn:active:not(:disabled) { background: var(--accent-dark); }
+      #create-btn:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+
+      /* ---------- Till picker (fallback) ---------- */
+      #picker { display: none; }
+      .picker-group { margin-bottom: 18px; }
+      .picker-group h3 { margin: 0 0 10px; font-size: 22px; }
+      .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+      .picker-grid a {
+        display: flex; align-items: center; justify-content: center;
+        min-height: 72px; padding: 12px; border-radius: 14px;
+        background: var(--accent); color: #fff; text-decoration: none;
+        font-size: 21px; font-weight: 800; text-align: center;
+      }
+
+      /* ---------- Slip ---------- */
+      #slip-view { display: none; }
+      #slip {
+        background: #fff; color: #000;
+        max-width: 640px; margin: 0 auto;
+        border: 1px solid #bbb; border-radius: 6px;
+        box-shadow: var(--shadow);
+        padding: 34px 38px;
+        font-size: 19px; line-height: 1.55;
+      }
+      #slip .slip-line { white-space: pre-wrap; }
+      #slip hr { border: none; border-top: 2px solid #000; margin: 16px 0; }
+      #slip .pull-line, #slip .total-line { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+      #slip .total-line { font-weight: 800; }
+      #slip .grand { font-size: 23px; border-top: 2px solid #000; margin-top: 10px; padding-top: 10px; }
+      .slip-actions { max-width: 640px; margin: 20px auto 0; text-align: center; }
+      .bag-note { font-size: 20px; font-weight: 800; margin: 0 0 6px; }
+      #save-note { font-size: 16px; font-weight: 700; color: var(--muted); min-height: 24px; margin: 0 0 16px; }
+      #save-note.failed { color: var(--warn-ink); }
+      .slip-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .slip-btns button { min-height: 64px; border-radius: 14px; font-size: 20px; font-weight: 800; }
+      #reprint-btn { background: var(--accent); color: #fff; border: none; }
+      #reset-btn { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
+      @media (max-width: 600px) {
+        #slip { padding: 24px 16px; font-size: 16px; }
+        .slip-btns { grid-template-columns: 1fr; }
+      }
+
+      /* ---------- Print: slip only ---------- */
+      @media print {
+        body { background: #fff; padding: 0; }
+        header, #count-view, #picker, #action-bar, .slip-actions { display: none !important; }
+        main { max-width: none; margin: 0; padding: 0; }
+        #slip-view { display: block !important; }
+        #slip {
+          border: none; border-radius: 0; box-shadow: none;
+          max-width: none; margin: 0; padding: 24px;
+          color: #000; background: #fff; font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div class="brand">Cheeba Cheebas · Cash Count</div>
+        <h1 id="till-title">Cash Count</h1>
+        <div class="header-date" id="header-date"></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Fallback till picker: only when URL params are missing/invalid -->
+      <div id="picker">
+        <section class="card">
+          <h2>Which till is this?</h2>
+          <p class="hint">Tap this iPad's till. Bookmark that page (Add to Home Screen) so it opens straight to the count next time.</p>
+          <div class="picker-group">
+            <h3>Kelowna</h3>
+            <div class="picker-grid">
+              <a href="?store=kelowna&amp;till=1">Kelowna — Till 1</a>
+              <a href="?store=kelowna&amp;till=2">Kelowna — Till 2</a>
+              <a href="?store=kelowna&amp;till=3">Kelowna — Till 3</a>
+              <a href="?store=kelowna&amp;till=4">Kelowna — Till 4</a>
+            </div>
+          </div>
+          <div class="picker-group">
+            <h3>West Kelowna</h3>
+            <div class="picker-grid">
+              <a href="?store=west-kelowna&amp;till=1">West Kelowna — Till 1</a>
+              <a href="?store=west-kelowna&amp;till=2">West Kelowna — Till 2</a>
+              <a href="?store=west-kelowna&amp;till=3">West Kelowna — Till 3</a>
+              <a href="?store=west-kelowna&amp;till=4">West Kelowna — Till 4</a>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Count view -->
+      <div id="count-view">
+        <section class="card">
+          <h2>Who's counting?</h2>
+          <p class="hint">Tap your name.</p>
+          <div class="staff-grid" id="staff-grid"></div>
+          <div id="other-wrap">
+            <input id="other-name" type="text" placeholder="Type your name" autocomplete="off" aria-label="Your name" />
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Coins</h2>
+          <p class="hint">Count loose coins and full rolls separately.</p>
+          <div class="row-head" aria-hidden="true">
+            <div>Coin</div><div class="num">Loose</div><div class="num">Rolls</div><div class="num">Total</div>
+          </div>
+          <div id="coin-rows"></div>
+        </section>
+
+        <section class="card">
+          <h2>Bills</h2>
+          <p class="hint">Count every bill in the drawer.</p>
+          <div class="row-head bill-row" aria-hidden="true">
+            <div>Bill</div><div class="num">Count</div><div class="num">Total</div>
+          </div>
+          <div id="bill-rows"></div>
+        </section>
+
+        <section class="card" aria-live="polite">
+          <h2>Summary</h2>
+          <div class="summary-grid">
+            <div class="sum-item"><div class="sum-label">Total Coins</div><div class="sum-value" id="sum-coins">$0.00</div></div>
+            <div class="sum-item"><div class="sum-label">Total Bills</div><div class="sum-value" id="sum-bills">$0.00</div></div>
+            <div class="sum-item"><div class="sum-label">Counted Total</div><div class="sum-value" id="sum-counted">$0.00</div></div>
+            <div class="sum-item"><div class="sum-label">Float (stays in till)</div><div class="sum-value">$400.00</div></div>
+          </div>
+          <div class="deposit-panel" id="deposit-panel">
+            <div class="sum-label">Total Deposit</div>
+            <div class="sum-value" id="sum-deposit">$0.00</div>
+          </div>
+          <div id="warn" role="alert"></div>
+        </section>
+      </div>
+
+      <!-- Slip view -->
+      <div id="slip-view">
+        <div id="slip"></div>
+        <div class="slip-actions">
+          <p class="bag-note">Bag exactly the pull above. $400 float stays in the till.</p>
+          <p id="save-note"></p>
+          <div class="slip-btns">
+            <button type="button" id="reprint-btn">Reprint Slip</button>
+            <button type="button" id="reset-btn">Reset / New Deposit</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="action-bar">
+      <div class="action-inner">
+        <div id="ready-msg"></div>
+        <button type="button" id="create-btn" disabled>Create Deposit Slip</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var FLOAT_CENTS = 40000;
+        var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScP85F0wmOanmWZ2PGDoLFBxAwbOUB1YWT82gUMZuCJ1_Gxkw/formResponse";
+
+        var STAFF = {
+          "kelowna": ["Adam Wierzbicki","Amber Davis","Anthony Braaten","Benjamin Schwizgebel","Chantal Lodge","Chris Gayford","Cohen Tomashewski","Daven Johnston","Isaiah Gladysz","Jade Kelly","Kiana Friesen","Kyle Neil","Luke Clausen","Matt Spence","Nia Warfield","Shaylan Ashby","Theresa Beauregard","Travis Brown","Trish Riggs","Other"],
+          "west-kelowna": ["Amber Davis","Anthony Braaten","Chantal Lodge","Chris Gayford","Grant Gedney","Jade Kelly","Luke Clausen","Matt Spence","Mia Dionne","Nicholas Clarence","Nicholas Weir","Sasha Roretz","Spencer Bitte","Trish Riggs","Tyler Brown","Other"]
+        };
+        var STORE_NAMES = { "kelowna": "Kelowna", "west-kelowna": "West Kelowna" };
+
+        // All money in integer cents.
+        var COINS = [
+          { key: "nickels",  label: "Nickels",  sub: "5¢ · roll $2.00",   cents: 5,   rollCents: 200,  looseEntry: "entry.351738980",  rollsEntry: "entry.1167705682" },
+          { key: "dimes",    label: "Dimes",    sub: "10¢ · roll $5.00",  cents: 10,  rollCents: 500,  looseEntry: "entry.31854325",   rollsEntry: "entry.168764014" },
+          { key: "quarters", label: "Quarters", sub: "25¢ · roll $10.00", cents: 25,  rollCents: 1000, looseEntry: "entry.4630118",    rollsEntry: "entry.1953059677" },
+          { key: "loonies",  label: "Loonies",  sub: "$1 · roll $25.00",  cents: 100, rollCents: 2500, looseEntry: "entry.302818260",  rollsEntry: "entry.2074705929" },
+          { key: "twoonies", label: "Twoonies", sub: "$2 · roll $50.00",  cents: 200, rollCents: 5000, looseEntry: "entry.1584916349", rollsEntry: "entry.272418094" }
+        ];
+        var BILLS = [ // ascending; pull prefers the largest first
+          { key: "fives",    label: "$5",   denom: 5,   cents: 500,   entry: "entry.1007042568" },
+          { key: "tens",     label: "$10",  denom: 10,  cents: 1000,  entry: "entry.1711480495" },
+          { key: "twenties", label: "$20",  denom: 20,  cents: 2000,  entry: "entry.472294507" },
+          { key: "fifties",  label: "$50",  denom: 50,  cents: 5000,  entry: "entry.1624591506" },
+          { key: "hundreds", label: "$100", denom: 100, cents: 10000, entry: "entry.1859510908" }
+        ];
+
+        /* ---------- routing ---------- */
+        var params = new URLSearchParams(window.location.search);
+        var store = params.get("store");
+        var till = params.get("till");
+        var valid = (store === "kelowna" || store === "west-kelowna") &&
+                    (till === "1" || till === "2" || till === "3" || till === "4");
+        var storeName = valid ? STORE_NAMES[store] : "";
+
+        var $ = function (id) { return document.getElementById(id); };
+
+        if (!valid) {
+          document.title = "Cash Count";
+          $("till-title").textContent = "Cash Count";
+          $("picker").style.display = "block";
+          $("count-view").style.display = "none";
+          $("action-bar").style.display = "none";
+          setDate();
+          return;
+        }
+
+        document.title = "Cash Count — " + storeName + " Till " + till;
+        $("till-title").textContent = storeName + " — Till " + till;
+
+        /* ---------- date (America/Vancouver) ---------- */
+        function vancouverToday() {
+          var parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Vancouver", year: "numeric", month: "2-digit", day: "2-digit"
+          }).formatToParts(new Date());
+          var p = {};
+          parts.forEach(function (part) { p[part.type] = part.value; });
+          return { y: p.year, m: p.month, d: p.day };
+        }
+        function displayDate() {
+          return new Intl.DateTimeFormat("en-US", {
+            timeZone: "America/Vancouver", month: "short", day: "numeric", year: "numeric"
+          }).format(new Date());
+        }
+        function setDate() { $("header-date").textContent = displayDate(); }
+        setDate();
+
+        /* ---------- money formatting ---------- */
+        function plain(cents) { // "1168.80", "-12.05"
+          var neg = cents < 0, a = Math.abs(cents);
+          return (neg ? "-" : "") + Math.floor(a / 100) + "." + String(a % 100).padStart(2, "0");
+        }
+        function money(cents) { // "$1,168.80"
+          var neg = cents < 0, a = Math.abs(cents);
+          var dollars = String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+          return (neg ? "-$" : "$") + dollars + "." + String(a % 100).padStart(2, "0");
+        }
+
+        /* ---------- build staff buttons ---------- */
+        var selectedStaff = "";
+        var staffGrid = $("staff-grid");
+        STAFF[store].forEach(function (name) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "staff-btn";
+          btn.textContent = name;
+          btn.setAttribute("aria-pressed", "false");
+          btn.addEventListener("click", function () {
+            selectedStaff = name;
+            var btns = staffGrid.querySelectorAll(".staff-btn");
+            btns.forEach(function (b) {
+              var on = b.textContent === name;
+              b.classList.toggle("selected", on);
+              b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            $("other-wrap").classList.toggle("show", name === "Other");
+            if (name === "Other") $("other-name").focus();
+            render();
+          });
+          staffGrid.appendChild(btn);
+        });
+        $("other-name").addEventListener("input", render);
+
+        function staffName() {
+          if (selectedStaff === "Other") return $("other-name").value.trim();
+          return selectedStaff;
+        }
+
+        /* ---------- build count rows ---------- */
+        function makeInput(id, label) {
+          var input = document.createElement("input");
+          input.type = "text";
+          input.id = id;
+          input.inputMode = "numeric";
+          input.setAttribute("pattern", "[0-9]*");
+          input.setAttribute("maxlength", "4");
+          input.setAttribute("autocomplete", "off");
+          input.setAttribute("aria-label", label);
+          input.placeholder = "0";
+          input.addEventListener("input", render);
+          input.addEventListener("focus", function () { input.select(); });
+          return input;
+        }
+
+        var coinRowsEl = $("coin-rows");
+        COINS.forEach(function (coin) {
+          var row = document.createElement("div");
+          row.className = "count-row";
+          var label = document.createElement("div");
+          label.className = "denom";
+          label.innerHTML = coin.label + "<small>" + coin.sub + "</small>";
+          var total = document.createElement("div");
+          total.className = "row-total";
+          total.id = "total-" + coin.key;
+          total.textContent = "$0.00";
+          row.appendChild(label);
+          row.appendChild(makeInput(coin.key + "-loose", coin.label + " loose count"));
+          row.appendChild(makeInput(coin.key + "-rolls", coin.label + " rolls count"));
+          row.appendChild(total);
+          coinRowsEl.appendChild(row);
+        });
+
+        var billRowsEl = $("bill-rows");
+        BILLS.forEach(function (bill) {
+          var row = document.createElement("div");
+          row.className = "count-row bill-row";
+          var label = document.createElement("div");
+          label.className = "denom";
+          label.textContent = bill.label;
+          var total = document.createElement("div");
+          total.className = "row-total";
+          total.id = "total-" + bill.key;
+          total.textContent = "$0.00";
+          row.appendChild(label);
+          row.appendChild(makeInput(bill.key, bill.label + " bill count"));
+          row.appendChild(total);
+          billRowsEl.appendChild(row);
+        });
+
+        function countOf(id) {
+          var v = $(id).value.replace(/[^0-9]/g, "");
+          var n = v === "" ? 0 : parseInt(v, 10);
+          if (isNaN(n) || n < 0) n = 0;
+          return Math.min(n, 9999);
+        }
+
+        /* ---------- pull logic ----------
+           Deposit = counted - $400 float. Pull bills largest-first
+           ($100 down to $5), leaving the float behind in small bills
+           and coin; the coin pull is whatever deposit remains after
+           the cash pull, so Total Cash + Coin always equals the
+           deposit exactly. (The old page double-counted coin when the
+           bill pull exactly equalled the deposit; here coin is simply
+           deposit - cash pulled, which is $0 in that case.)
+
+           Pure greedy can, in rare mixes, leave a coin pull larger
+           than the coins actually counted (e.g. no small bills to
+           make the last few dollars). To keep the invariant that the
+           coin pull never exceeds the coins counted, we pick the
+           largest achievable cash pull that leaves a coin pull within
+           [0, coins counted], preferring larger denominations when
+           several mixes reach it. Whenever greedy already satisfies
+           the invariant, this returns exactly the greedy pull.
+           Amounts are handled in $5 units with a BigInt bitset of
+           achievable bill sums. */
+        function computePull(billCounts, coinCents, depositCents) {
+          var units = BILLS.map(function (b) { return b.cents / 500; }); // 1,2,4,10,20
+          var zero = billCounts.map(function () { return 0; });
+          if (depositCents <= 0) return { pull: zero, cashCents: 0, coinCents: 0 };
+
+          // prefix[i] = bitset of sums (in $5 units) achievable with BILLS[0..i-1]
+          var prefix = [1n];
+          for (var i = 0; i < BILLS.length; i++) {
+            var bits = prefix[i], remaining = billCounts[i], chunk = 1;
+            while (remaining > 0) {
+              var take = Math.min(chunk, remaining);
+              bits = bits | (bits << BigInt(take * units[i]));
+              remaining -= take;
+              chunk *= 2;
+            }
+            prefix.push(bits);
+          }
+
+          var hi = Math.floor(depositCents / 500);                       // cash pull can't exceed deposit
+          var lo = Math.max(0, Math.ceil((depositCents - coinCents) / 500)); // coin pull can't exceed coins
+          var achievable = prefix[BILLS.length];
+          var windowBits = (achievable >> BigInt(lo)) & ((1n << BigInt(hi - lo + 1)) - 1n);
+
+          var target;
+          if (windowBits === 0n) {
+            // Should not happen with a $400 float; fall back to greedy so
+            // Total Cash + Coin still equals the deposit exactly.
+            var rem = depositCents, greedy = zero.slice();
+            for (var g = BILLS.length - 1; g >= 0; g--) {
+              greedy[g] = Math.min(billCounts[g], Math.floor(rem / BILLS[g].cents));
+              rem -= greedy[g] * BILLS[g].cents;
+            }
+            var greedyCash = depositCents - rem;
+            return { pull: greedy, cashCents: greedyCash, coinCents: rem };
+          }
+          target = lo + (windowBits.toString(2).length - 1); // largest achievable cash pull in window
+
+          // Reconstruct, taking as many large bills as possible first.
+          var pull = zero.slice(), left = target;
+          for (var d = BILLS.length - 1; d >= 0; d--) {
+            var maxP = Math.min(billCounts[d], Math.floor(left / units[d]));
+            for (var p = maxP; p >= 0; p--) {
+              var rest = left - p * units[d];
+              if (((prefix[d] >> BigInt(rest)) & 1n) === 1n) {
+                pull[d] = p;
+                left = rest;
+                break;
+              }
+            }
+          }
+          var cashCents = target * 500;
+          return { pull: pull, cashCents: cashCents, coinCents: depositCents - cashCents };
+        }
+
+        /* ---------- compute + render ---------- */
+        function compute() {
+          var coinCents = 0, coinCounts = {};
+          COINS.forEach(function (coin) {
+            var loose = countOf(coin.key + "-loose");
+            var rolls = countOf(coin.key + "-rolls");
+            coinCounts[coin.key] = { loose: loose, rolls: rolls };
+            var rowCents = loose * coin.cents + rolls * coin.rollCents;
+            coinCents += rowCents;
+            $("total-" + coin.key).textContent = money(rowCents);
+          });
+          var billCents = 0, billCounts = [];
+          BILLS.forEach(function (bill) {
+            var n = countOf(bill.key);
+            billCounts.push(n);
+            billCents += n * bill.cents;
+            $("total-" + bill.key).textContent = money(n * bill.cents);
+          });
+          var counted = coinCents + billCents;
+          var deposit = counted - FLOAT_CENTS;
+          var pull = computePull(billCounts, coinCents, deposit);
+          return {
+            coinCounts: coinCounts, billCounts: billCounts,
+            coinCents: coinCents, billCents: billCents,
+            counted: counted, deposit: deposit,
+            pull: pull.pull, cashPullCents: pull.cashCents, coinPullCents: pull.coinCents
+          };
+        }
+
+        function render() {
+          var r = compute();
+          $("sum-coins").textContent = money(r.coinCents);
+          $("sum-bills").textContent = money(r.billCents);
+          $("sum-counted").textContent = money(r.counted);
+          $("sum-deposit").textContent = money(Math.max(r.deposit, 0));
+          $("deposit-panel").classList.toggle("negative", r.deposit < 0 && r.counted > 0);
+
+          var warn = $("warn");
+          if (r.counted > 0 && r.deposit < 0) {
+            warn.textContent = "Counted total is under the $400 float — deposit would be " +
+              money(r.deposit) + ". Recount the drawer before creating a slip.";
+            warn.classList.add("show");
+          } else {
+            warn.classList.remove("show");
+          }
+
+          var msg = $("ready-msg"), btn = $("create-btn");
+          var problem = "";
+          if (!selectedStaff) problem = "Tap your name above to start.";
+          else if (selectedStaff === "Other" && !staffName()) problem = "Type your name above.";
+          else if (r.counted === 0) problem = "Enter the count.";
+          else if (r.deposit < 0) problem = "Counted total is under the $400 float — recount.";
+          if (problem) {
+            msg.textContent = problem;
+            msg.classList.remove("ready");
+            btn.disabled = true;
+          } else {
+            msg.textContent = staffName() + " · " + storeName + " Till " + till +
+              " · Deposit " + money(r.deposit);
+            msg.classList.add("ready");
+            btn.disabled = false;
+          }
+          return r;
+        }
+
+        /* ---------- submit to Google Form (fire-and-forget) ---------- */
+        function submitCount(r) {
+          var today = vancouverToday();
+          var body = new URLSearchParams();
+          body.append("entry.912399267", storeName);
+          body.append("entry.260306747", till);
+          body.append("entry.75914761", staffName());
+          body.append("entry.1955178036", today.y + "-" + today.m + "-" + today.d);
+          COINS.forEach(function (coin) {
+            body.append(coin.looseEntry, String(r.coinCounts[coin.key].loose));
+            body.append(coin.rollsEntry, String(r.coinCounts[coin.key].rolls));
+          });
+          BILLS.forEach(function (bill, i) {
+            body.append(bill.entry, String(r.billCounts[i]));
+          });
+          body.append("entry.173657503", plain(r.counted));
+          body.append("entry.176385048", plain(FLOAT_CENTS));
+          body.append("entry.379627920", plain(r.deposit));
+          body.append("entry.1134398698", plain(r.coinPullCents));
+          var breakdown = BILLS.map(function (bill, i) {
+            return r.pull[i] + " x " + bill.denom;
+          }).join(", ") + ", coin " + plain(r.coinPullCents);
+          body.append("entry.981427445", breakdown);
+
+          var note = $("save-note");
+          note.textContent = "Saving count…";
+          note.classList.remove("failed");
+          fetch(FORM_URL, { method: "POST", mode: "no-cors", body: body, keepalive: true })
+            .then(function () { note.textContent = "Saved ✓"; })
+            .catch(function () {
+              note.textContent = "Save failed — tell Chris. The printed slip is still good.";
+              note.classList.add("failed");
+            });
+        }
+
+        /* ---------- slip ---------- */
+        function buildSlip(r) {
+          var slip = $("slip");
+          slip.innerHTML = "";
+          function line(text) {
+            var div = document.createElement("div");
+            div.className = "slip-line";
+            div.textContent = text;
+            slip.appendChild(div);
+          }
+          function rule() { slip.appendChild(document.createElement("hr")); }
+          function amountLine(left, cents, bold, grand) {
+            var div = document.createElement("div");
+            div.className = (bold ? "total-line" : "pull-line") + (grand ? " grand" : "");
+            var a = document.createElement("span"); a.textContent = left;
+            var b = document.createElement("span"); b.textContent = money(cents);
+            div.appendChild(a); div.appendChild(b);
+            slip.appendChild(div);
+          }
+          line("Credit Account of: Osaekomi Holdings Ltd");
+          line("07210-1165616");
+          line("Deposited by: Chris Gayford    initial: ____");
+          line("Date: " + displayDate());
+          line("Cash Count: " + storeName + " Till " + till);
+          rule();
+          BILLS.forEach(function (bill, i) {
+            amountLine(r.pull[i] + " x " + bill.denom + " =", r.pull[i] * bill.cents, false, false);
+          });
+          rule();
+          amountLine("Total Cash", r.cashPullCents, true, false);
+          amountLine("Coin", r.coinPullCents, true, false);
+          amountLine("Total Deposit", r.deposit, true, true);
+        }
+
+        $("create-btn").addEventListener("click", function () {
+          var r = render();
+          if (!staffName() || r.deposit < 0) return; // button is disabled in these states; belt and braces
+          submitCount(r);
+          buildSlip(r);
+          $("count-view").style.display = "none";
+          $("action-bar").style.display = "none";
+          $("slip-view").style.display = "block";
+          window.scrollTo(0, 0);
+          setTimeout(function () { window.print(); }, 350);
+        });
+
+        $("reprint-btn").addEventListener("click", function () { window.print(); });
+
+        $("reset-btn").addEventListener("click", function () {
+          COINS.forEach(function (coin) {
+            $(coin.key + "-loose").value = "";
+            $(coin.key + "-rolls").value = "";
+          });
+          BILLS.forEach(function (bill) { $(bill.key).value = ""; });
+          selectedStaff = "";
+          $("other-name").value = "";
+          $("other-wrap").classList.remove("show");
+          staffGrid.querySelectorAll(".staff-btn").forEach(function (b) {
+            b.classList.remove("selected");
+            b.setAttribute("aria-pressed", "false");
+          });
+          $("save-note").textContent = "";
+          $("slip-view").style.display = "none";
+          $("count-view").style.display = "block";
+          $("action-bar").style.display = "block";
+          setDate();
+          render();
+          window.scrollTo(0, 0);
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
